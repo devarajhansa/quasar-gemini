@@ -67,7 +67,8 @@ async function scanInvoice() {
     const base64Data = await fileToBase64(file.value);
     const mimeType = file.value.type || 'application/pdf';
 
-    const res = await fetch('/api/gemini', {
+    //const res = await fetch('/api/gemini', {
+    const res = await fetch('/asp/xpnette/apigemini.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ base64Data, mimeType }),
@@ -79,6 +80,7 @@ async function scanInvoice() {
     }
 
     jsonResult.value = JSON.stringify(JSON.parse(data.text), null, 2);
+    //jsonResult.value = data.text;
     $q.notify({ type: 'positive', message: 'Invoice scanned successfully!' });
   } catch (err) {
     console.error(err);

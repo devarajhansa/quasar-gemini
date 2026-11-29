@@ -84,6 +84,12 @@ export default defineConfig((/* ctx */) => {
         '/api': {
           target: 'http://localhost:3000',
           changeOrigin: true,
+        },
+        '/asp': {
+          target: 'http://localhost', // Replace with your actual ASP server address/port
+          changeOrigin: true,
+          secure: false,
+          pathRewrite: { '^/asp': '' } // Strips /asp before sending the request
         }
       }
     },
