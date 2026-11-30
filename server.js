@@ -74,7 +74,7 @@ app.post('/api/gemini', async (req, res) => {
     const ai = new GoogleGenAI({ apiKey });
     let lastError = null;
 
-    for (const modelName of MODELS) {
+    for (const  [index, modelName] of MODELS.entries()) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
@@ -100,7 +100,7 @@ app.post('/api/gemini', async (req, res) => {
         // Parse extracted JSON and inject the model name that succeeded
         const extractedData = JSON.parse(response.text);
         const resultWithModel = {
-          _model_used: modelName,
+          _model_used: `${index + 1} modelName`,
           ...extractedData,
         };
 
