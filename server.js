@@ -9,7 +9,6 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: '20mb' }));
 
-// Free-tier models tried in order if one hits quota (429) or overload (503)
 const MODELS = [
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
@@ -59,6 +58,7 @@ const INVOICE_SCHEMA = {
   },
 };
 
+// 1. Gemini API Endpoint
 app.post('/api/gemini', async (req, res) => {
   try {
     const apiKey = process.env.QCLI_GEMINI_API_KEY;
@@ -74,7 +74,7 @@ app.post('/api/gemini', async (req, res) => {
     const ai = new GoogleGenAI({ apiKey });
     let lastError = null;
 
-    for (const  [index, modelName] of MODELS.entries()) {
+    for (const [index, modelName] of MODELS.entries()) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
@@ -97,30 +97,28 @@ app.post('/api/gemini', async (req, res) => {
           throw new Error(`Empty response from ${modelName}`);
         }
 
-        // Parse extracted JSON and inject the model name that succeeded
+        const modelLabel = `${index + 1}. ${modelName}`;
         const extractedData = JSON.parse(response.text);
         const resultWithModel = {
-          _model_used: `${index + 1} modelName`,
+          _model_used: modelLabel,
           ...extractedData,
         };
 
         return res.json({
           text: JSON.stringify(resultWithModel),
-          model: modelName,
+          model: modelLabel,
         });
       } catch (err) {
         lastError = err;
         const msg = err.message || '';
-        const isRetriable =
+        if (
           msg.includes('429') ||
           msg.includes('503') ||
           msg.includes('404') ||
           msg.includes('quota') ||
           msg.includes('high demand') ||
-          msg.includes('not found');
-
-        if (isRetriable) {
-          console.warn(`Model ${modelName} unavailable (${msg}), falling back to next model...`);
+          msg.includes('not found')
+        ) {
           continue;
         }
         throw err;
@@ -135,13 +133,16 @@ app.post('/api/gemini', async (req, res) => {
   }
 });
 
-const spaPath = path.join(__dirname, 'dist', 'spa');
-app.use(express.static(spaPath));
+// 2. Serve compiled Quasar SPA from /wwwroot/scgemini
+const spaPath = path.join(__dirname, 'scgemini');
+app.use('/scgemini', express.static(spaPath));
 
-app.get('/{*splat}', (req, res) => {
+// 3. SPA fallback for routes inside /scgemini
+app.get('/scgemini/{*splat}', (req, res) => {
   res.sendFile(path.join(spaPath, 'index.html'));
 });
 
-app.listen(process.env.PORT || 3000);
-
-app.listen(process.env.PORT || 3000, () => console.log('Server started.'));
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Server started on port ${port}`);
+});
